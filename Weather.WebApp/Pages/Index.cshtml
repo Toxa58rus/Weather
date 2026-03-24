@@ -1,0 +1,236 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Погода";
+}
+
+<div class="weather-page">
+    <div class="hero">
+        <div>
+            <p class="eyebrow">Москва</p>
+            <h1>Погода сегодня</h1>
+            <p id="localTime" class="muted">—</p>
+        </div>
+        <button id="retryTop" class="btn btn-secondary" type="button" onclick="loadWeather()">Повторить</button>
+    </div>
+
+    <div id="loading" class="state-card">
+        <div class="spinner"></div>
+        <p>Загружаем погодные данные…</p>
+    </div>
+
+    <div id="error" class="state-card error hidden">
+        <h2>Не удалось загрузить данные</h2>
+        <p id="errorText">Попробуйте ещё раз.</p>
+        <button class="btn btn-primary" type="button" onclick="loadWeather()">Повторить запрос</button>
+    </div>
+
+    <main id="content" class="content hidden">
+        <section class="grid current-grid">
+            <article class="card current-card">
+                <div class="current-head">
+                    <div>
+                        <p class="label">Сейчас</p>
+                        <div class="temp-row">
+                            <span id="currentTemp" class="temp">—</span>
+                            <img id="currentIcon" alt="" class="weather-icon" />
+                        </div>
+                        <p id="currentCondition" class="condition">—</p>
+                    </div>
+                </div>
+
+                <div class="stats">
+                    <div><span>Ощущается</span><strong id="feelsLike">—</strong></div>
+                    <div><span>Ветер</span><strong id="wind">—</strong></div>
+                    <div><span>Влажность</span><strong id="humidity">—</strong></div>
+                    <div><span>Давление</span><strong id="pressure">—</strong></div>
+                    <div><span>Видимость</span><strong id="visibility">—</strong></div>
+                    <div><span>UV</span><strong id="uv">—</strong></div>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h2>Почасовой прогноз</h2>
+                    <p class="muted">Оставшиеся часы текущего дня и весь следующий день</p>
+                </div>
+                <div id="hourlyList" class="hourly-list"></div>
+            </article>
+        </section>
+
+        <section class="card forecast-card">
+            <div class="card-head">
+                <h2>Прогноз на 3 дня</h2>
+                <p class="muted">Дневной прогноз</p>
+            </div>
+            <div id="dailyList" class="daily-list"></div>
+        </section>
+    </main>
+</div>
+
+<style>
+    :root {
+        --bg: #0b1220;
+        --panel: rgba(255,255,255,.06);
+        --panel-border: rgba(255,255,255,.10);
+        --text: #e8eefc;
+        --muted: rgba(232,238,252,.7);
+        --accent: #6ea8fe;
+        --danger: #ff7b7b;
+    }
+
+    body { background: radial-gradient(circle at top, #13213d, var(--bg)); color: var(--text); }
+    .weather-page { max-width: 1180px; margin: 0 auto; padding: 32px 20px 48px; }
+    .hero { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:24px; }
+    h1, h2, p { margin: 0; }
+    .eyebrow, .label { text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: var(--muted); }
+    .muted { color: var(--muted); }
+    .content { display: grid; gap: 20px; }
+    .grid { display: grid; gap: 20px; grid-template-columns: 1.1fr .9fr; }
+    .card, .state-card {
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 24px;
+        padding: 20px;
+        backdrop-filter: blur(16px);
+        box-shadow: 0 20px 50px rgba(0,0,0,.18);
+    }
+    .current-card { min-height: 320px; }
+    .temp-row { display:flex; align-items:center; gap: 14px; margin-top: 10px; }
+    .temp { font-size: 4rem; font-weight: 800; line-height: 1; }
+    .condition { font-size: 1.1rem; margin-top: 8px; }
+    .weather-icon { width: 72px; height: 72px; object-fit: contain; }
+    .stats { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin-top: 24px; }
+    .stats div, .hour-item, .day-item {
+        padding: 14px;
+        border-radius: 18px;
+        background: rgba(255,255,255,.05);
+        border: 1px solid rgba(255,255,255,.08);
+    }
+    .stats span, .hour-time, .day-date { display:block; font-size:.85rem; color: var(--muted); }
+    .stats strong, .hour-temp, .day-temp { font-size: 1.05rem; }
+    .card-head { display:flex; justify-content:space-between; align-items:end; gap:16px; margin-bottom: 16px; }
+    .hourly-list { display:flex; gap: 12px; overflow-x:auto; padding-bottom: 6px; }
+    .hour-item { min-width: 120px; text-align:center; }
+    .hour-item img, .day-item img { width: 46px; height: 46px; object-fit: contain; }
+    .daily-list { display:grid; gap: 12px; }
+    .day-item { display:flex; align-items:center; justify-content:space-between; gap: 16px; }
+    .day-left { display:flex; align-items:center; gap: 14px; }
+    .state-card { display:flex; align-items:center; gap:12px; justify-content:center; min-height: 180px; }
+    .state-card.error { flex-direction: column; text-align:center; color: var(--danger); }
+    .hidden { display:none !important; }
+    .spinner {
+        width: 28px; height: 28px; border-radius: 50%;
+        border: 3px solid rgba(255,255,255,.2); border-top-color: #fff;
+        animation: spin 1s linear infinite;
+    }
+    @@keyframes spin { to { transform: rotate(360deg); } }
+    .btn {
+        border: none; border-radius: 14px; padding: 10px 16px; cursor: pointer; font-weight: 600;
+    }
+    .btn-primary { background: var(--accent); color: #0b1220; }
+    .btn-secondary { background: rgba(255,255,255,.10); color: var(--text); }
+    @@media (max-width: 900px) {
+        .grid { grid-template-columns: 1fr; }
+        .hero { flex-direction: column; }
+        .temp { font-size: 3.2rem; }
+    }
+</style>
+
+<script>
+    const apiUrl = '/api/weather';
+
+    const el = (id) => document.getElementById(id);
+
+    function showLoading() {
+        el('loading').classList.remove('hidden');
+        el('error').classList.add('hidden');
+        el('content').classList.add('hidden');
+    }
+
+    function showError(message) {
+        el('loading').classList.add('hidden');
+        el('content').classList.add('hidden');
+        el('error').classList.remove('hidden');
+        el('errorText').textContent = message || 'Попробуйте ещё раз.';
+    }
+
+    function showContent() {
+        el('loading').classList.add('hidden');
+        el('error').classList.add('hidden');
+        el('content').classList.remove('hidden');
+    }
+
+    function fmtTime(value) {
+        return new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+    }
+
+    function fmtDate(value) {
+        return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', weekday: 'short' }).format(new Date(value));
+    }
+
+    function render(data) {
+        el('localTime').textContent = `Локальное время: ${fmtTime(data.localTime)}`;
+
+        el('currentTemp').textContent = `${Math.round(data.current.tempC)}°`;
+        el('currentCondition').textContent = data.current.conditionText;
+        el('currentIcon').src = data.current.conditionIcon;
+        el('currentIcon').alt = data.current.conditionText;
+
+        el('feelsLike').textContent = `${Math.round(data.current.feelsLikeC)}°`;
+        el('wind').textContent = `${Math.round(data.current.windKph)} км/ч`;
+        el('humidity').textContent = `${data.current.humidity}%`;
+        el('pressure').textContent = `${data.current.pressureMb} mb`;
+        el('visibility').textContent = `${data.current.visibilityKm} км`;
+        el('uv').textContent = data.current.uv;
+
+        el('hourlyList').innerHTML = data.hourly.map(h => `
+            <div class="hour-item">
+                <span class="hour-time">${fmtTime(h.time)}</span>
+                <img src="${h.conditionIcon}" alt="${h.conditionText}">
+                <div class="hour-temp">${Math.round(h.tempC)}°</div>
+                <div class="muted">${h.conditionText}</div>
+            </div>
+        `).join('');
+
+        el('dailyList').innerHTML = data.forecastDays.map(d => `
+            <div class="day-item">
+                <div class="day-left">
+                    <img src="${d.conditionIcon}" alt="${d.conditionText}">
+                    <div>
+                        <strong class="day-date">${fmtDate(d.date)}</strong>
+                        <span class="muted">${d.conditionText}</span>
+                    </div>
+                </div>
+                <div class="day-temp">
+                    ${Math.round(d.maxTempC)}° / ${Math.round(d.minTempC)}°
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function loadWeather() {
+        showLoading();
+         try {
+        const response = await fetch('/api/weather?days=1');
+
+        if (!response.ok) {
+            const text = await response.text();
+            console.error("SERVER ERROR:", text);
+            throw new Error("Server error");
+        }
+
+        const data = await response.json();
+
+        console.log("DATA:", data);
+
+        render(data);
+        showContent();
+    } catch (e) {
+        console.error("LOAD ERROR:", e);
+        showError("Ошибка загрузки данных");
+    }
+    }
+
+    loadWeather();
+</script>
