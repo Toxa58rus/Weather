@@ -25,9 +25,15 @@ public class WeatherController : ControllerBase
     /// <returns></returns>
     [HttpGet]
     [ProducesResponseType(typeof(WeatherResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ApplicationStatusPost([FromQuery] int? days)
     {
         var weatherForecastInfo = await _weatherForecastService.GetWeatherForecastForSeveralDays(days ?? 1);
+
+        if (weatherForecastInfo == null)
+        {
+            return BadRequest();
+        }
 
         var data = _mapper.Map<WeatherResponse>(weatherForecastInfo);
         return Ok(data);
